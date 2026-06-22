@@ -215,7 +215,8 @@
     .set-input, .note-input { font-size: 16px; }
     .check-btn { width: 34px; height: 34px; }
     .mob-check { width: 24px; height: 24px; }
-    .toast { bottom: calc(78px + env(safe-area-inset-bottom)); right: 16px; left: 16px; text-align: center; }
+    .toast { bottom: calc(78px + env(safe-area-inset-bottom)); right: 16px; left: 16px; text-align: center; transform: translateY(160px); }
+    .toast.show { transform: translateY(0); }
   }
 </style>
 </head>
