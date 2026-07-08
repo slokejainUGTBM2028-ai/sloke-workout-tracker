@@ -118,6 +118,7 @@ html, body { height: 100%; background: var(--bg); color: var(--t1); font-family:
 /* ── SET ROWS ── */
 .sets-head { display: grid; grid-template-columns: 26px 1fr 1fr 1fr 34px; gap: 5px; font-size: 9px; color: var(--t3); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 0 6px; border-top: 1px solid var(--border); padding-top: 8px; }
 .set-row { display: grid; grid-template-columns: 26px 1fr 1fr 1fr 34px; gap: 5px; align-items: center; padding: 3px 0; }
+.sets-head.no-rpe, .set-row.no-rpe { grid-template-columns: 26px 1fr 1fr 34px; }
 .snum { font-family: var(--mono); font-size: 11px; color: var(--t3); text-align: center; }
 .sinput { background: var(--s3); border: 1px solid var(--border2); border-radius: var(--r4); padding: 7px 4px; color: var(--t1); font-family: var(--mono); font-size: 13px; width: 100%; text-align: center; outline: none; -webkit-appearance: none; transition: border-color 0.15s, box-shadow 0.15s; }
 .sinput:focus { border-color: var(--accent-mid); box-shadow: 0 0 0 2px var(--accent-dim); }
@@ -126,6 +127,7 @@ html, body { height: 100%; background: var(--bg); color: var(--t1); font-family:
 .chk.done { background: var(--accent-dim); border-color: var(--accent-mid); color: var(--accent); }
 .ex-target { font-size: 11px; color: var(--t3); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-family: var(--mono); }
 .ex-cue { font-size: 11px; color: var(--blue); margin-top: 5px; padding: 7px 10px; background: var(--blue-bg); border-radius: var(--r4); line-height: 1.6; border-left: 2px solid var(--blue); }
+.ex-next { font-size: 11px; color: var(--accent); margin-top: 5px; padding: 7px 10px; background: var(--accent-dim); border-radius: var(--r4); line-height: 1.6; border-left: 2px solid var(--accent); font-family: var(--mono); }
 .bw-label { color: var(--t3); font-family: var(--mono); font-size: 11px; text-align: center; }
 
 /* ── SAVE BTN ── */
@@ -202,9 +204,37 @@ canvas#chart { width: 100%; height: 100%; }
 /* ── EMPTY ── */
 .empty { padding: 40px 20px; text-align: center; color: var(--t3); font-size: 13px; line-height: 1.7; }
 .empty strong { display: block; font-size: 22px; margin-bottom: 8px; color: var(--t2); }
+
+/* ── AUTH GATE ── */
+.auth-overlay { position: fixed; inset: 0; background: var(--bg); z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
+.auth-overlay.show { display: flex; }
+.auth-card { width: 100%; max-width: 340px; background: var(--s2); border: 1px solid var(--border); border-radius: var(--r16); padding: 24px 20px; }
+.auth-title { font-size: 18px; font-weight: 600; text-align: center; }
+.auth-sub { font-size: 12px; color: var(--t3); text-align: center; margin-top: 4px; margin-bottom: 18px; line-height: 1.5; }
+.auth-input { width: 100%; background: var(--s3); border: 1px solid var(--border2); border-radius: var(--r8); padding: 11px 13px; color: var(--t1); font-size: 13px; font-family: var(--sans); outline: none; margin-bottom: 10px; -webkit-appearance: none; }
+.auth-input:focus { border-color: var(--accent-mid); }
+.auth-err { font-size: 11px; color: var(--red); min-height: 14px; margin-bottom: 6px; line-height: 1.5; }
+.auth-btn { width: 100%; padding: 12px; border-radius: var(--r8); border: 1px solid var(--border2); background: var(--s3); color: var(--t1); font-size: 13px; font-weight: 600; cursor: pointer; margin-top: 8px; -webkit-tap-highlight-color: transparent; }
+.auth-btn.primary { background: var(--accent); color: #0C0C0E; border: none; }
+.topbar-signout { margin-top: 4px; }
+.topbar-signout span { font-size: 10px; color: var(--t3); cursor: pointer; text-decoration: underline; }
 </style>
 </head>
 <body>
+
+<!-- AUTH GATE -->
+<div class="auth-overlay show" id="auth-gate">
+  <div class="auth-card">
+    <div class="auth-title">Sloke · Training</div>
+    <div class="auth-sub">Sign in to sync your workouts to the cloud</div>
+    <input class="auth-input" type="email" id="auth-email" placeholder="Email" autocomplete="username">
+    <input class="auth-input" type="password" id="auth-pass" placeholder="Password" autocomplete="current-password">
+    <div class="auth-err" id="auth-err"></div>
+    <button class="auth-btn primary" id="auth-signin">Sign in</button>
+    <button class="auth-btn" id="auth-signup">Create account</button>
+  </div>
+</div>
+
 <div class="app">
 
   <!-- TOP BAR -->
@@ -212,6 +242,7 @@ canvas#chart { width: 100%; height: 100%; }
     <div>
       <div class="topbar-title" id="tb-greeting">Training</div>
       <div class="topbar-sub" id="tb-date"></div>
+      <div class="topbar-signout" id="auth-signout-wrap" style="display:none"><span id="auth-signout">Sign out</span></div>
     </div>
     <div class="topbar-right">
       <div class="topbar-week" id="tb-week">WK 1</div>
@@ -392,11 +423,11 @@ const BASE = [
       {name:'Barbell Bent-over Row',badge:'str',sets:3,reps:'5',target:'55 kg | 75% of deadlift',w:true},
     ]},
     { lbl:'D — Hypertrophy accessories', exs:[
-      {name:'Incline DB Press',badge:'hyp',sets:3,reps:'10–12',target:'22 kg/hand | 3-1-1 tempo',w:true},
+      {name:'Incline DB Press',badge:'hyp',sets:2,reps:'10–12',target:'22 kg/hand | 3-1-1 tempo',w:true},
       {name:'Cable Face Pull',badge:'mob',sets:3,reps:'15',target:'External rotation — posture correction',w:true},
-      {name:'Lateral Raise',badge:'hyp',sets:3,reps:'15–20',target:'Cable or DB',w:true},
-      {name:'EZ-bar Curl',badge:'hyp',sets:3,reps:'12',target:'Superset with tricep pushdown',w:true},
-      {name:'Tricep Pushdown',badge:'hyp',sets:3,reps:'15',target:'No rest between superset',w:true},
+      {name:'Lateral Raise',badge:'hyp',sets:2,reps:'15–20',target:'Cable or DB',w:true},
+      {name:'EZ-bar Curl',badge:'hyp',sets:2,reps:'12',target:'Superset with tricep pushdown',w:true},
+      {name:'Tricep Pushdown',badge:'hyp',sets:2,reps:'15',target:'No rest between superset',w:true},
     ]},
   ]},
   { name:'Lower Power', sections:[
@@ -411,7 +442,7 @@ const BASE = [
       {name:'Trap Bar Deadlift',badge:'str',sets:3,reps:'4',target:'87.5 kg | 75% 1RM | Explosive concentric',w:true},
     ]},
     { lbl:'D — Posterior chain accessories', exs:[
-      {name:'Barbell Hip Thrust',badge:'hyp',sets:4,reps:'10–12',target:'80 kg | Full glute squeeze at top',w:true},
+      {name:'Barbell Hip Thrust',badge:'hyp',sets:2,reps:'10–12',target:'80 kg | Full glute squeeze at top',w:true},
       {name:'Nordic Hamstring Curl',badge:'str',sets:3,reps:'6–8',target:'Eccentric only if too difficult',w:false},
       {name:'Pallof Press',badge:'mob',sets:3,reps:'12/side',target:'Anti-rotation core',w:true},
     ]},
@@ -422,16 +453,16 @@ const BASE = [
       {name:'Cuban Press',badge:'mob',sets:2,reps:'10',target:'Light — external rotation health',w:true},
     ]},
     { lbl:'B — Push volume', exs:[
-      {name:'Flat Bench Press',badge:'hyp',sets:4,reps:'8–10',target:'47.5 kg | 70% 1RM | 3s eccentric',w:true},
-      {name:'DB Shoulder Press',badge:'hyp',sets:3,reps:'10–12',target:'22 kg/hand',w:true},
-      {name:'Cable Crossover (low-high)',badge:'hyp',sets:3,reps:'15',target:'Upper chest emphasis',w:true},
-      {name:'Overhead Tricep Extension',badge:'hyp',sets:3,reps:'15',target:'Cable — long head',w:true},
+      {name:'Flat Bench Press',badge:'hyp',sets:2,reps:'8–10',target:'47.5 kg | 70% 1RM | 3s eccentric',w:true},
+      {name:'DB Shoulder Press',badge:'hyp',sets:2,reps:'10–12',target:'22 kg/hand',w:true},
+      {name:'Cable Crossover (low-high)',badge:'hyp',sets:2,reps:'15',target:'Upper chest emphasis',w:true},
+      {name:'Overhead Tricep Extension',badge:'hyp',sets:2,reps:'15',target:'Cable — long head',w:true},
     ]},
     { lbl:'C — Pull volume', exs:[
-      {name:'Wide-grip Lat Pulldown',badge:'hyp',sets:4,reps:'10–12',target:'Full stretch at top',w:true},
-      {name:'Cable Row (neutral grip)',badge:'hyp',sets:3,reps:'12',target:'Chest to pad, full ROM',w:true},
+      {name:'Wide-grip Lat Pulldown',badge:'hyp',sets:2,reps:'10–12',target:'Full stretch at top',w:true},
+      {name:'Cable Row (neutral grip)',badge:'hyp',sets:2,reps:'12',target:'Chest to pad, full ROM',w:true},
       {name:'Rear Delt Fly',badge:'mob',sets:3,reps:'15–20',target:'Posture corrector — every session',w:true},
-      {name:'Hammer Curl',badge:'hyp',sets:3,reps:'12',target:'Brachialis emphasis',w:true},
+      {name:'Hammer Curl',badge:'hyp',sets:2,reps:'12',target:'Brachialis emphasis',w:true},
     ]},
   ]},
   { name:'Lower Hyp + Plyo', sections:[
@@ -441,10 +472,10 @@ const BASE = [
       {name:'Depth Jump to Broad Jump',badge:'power',sets:3,reps:'3',target:'Reactive — max ground contact intent',w:false},
     ]},
     { lbl:'B — Lower hypertrophy', exs:[
-      {name:'Front Squat',badge:'hyp',sets:4,reps:'8–10',target:'57.5 kg | Forces thoracic extension',w:true},
-      {name:'Romanian Deadlift',badge:'hyp',sets:3,reps:'10–12',target:'70 kg | 3s eccentric',w:true},
-      {name:'Walking Lunge (DB)',badge:'hyp',sets:3,reps:'12/leg',target:'Hip flexor mobility + unilateral',w:true},
-      {name:'Leg Curl',badge:'hyp',sets:3,reps:'12–15',target:'Lying or seated',w:true},
+      {name:'Front Squat',badge:'hyp',sets:2,reps:'8–10',target:'57.5 kg | Forces thoracic extension',w:true},
+      {name:'Romanian Deadlift',badge:'hyp',sets:2,reps:'10–12',target:'70 kg | 3s eccentric',w:true},
+      {name:'Walking Lunge (DB)',badge:'hyp',sets:2,reps:'12/leg',target:'Hip flexor mobility + unilateral',w:true},
+      {name:'Leg Curl',badge:'hyp',sets:2,reps:'12–15',target:'Lying or seated',w:true},
     ]},
     { lbl:'C — Plyometric finisher', exs:[
       {name:'Jump Squat (BW)',badge:'power',sets:4,reps:'5',target:'Max height, soft landing',w:false},
@@ -558,6 +589,67 @@ function renderPhaseBanner() {
     ?`<div class="phase-banner"><div class="phase-name">${ph.label} phase</div><div class="phase-desc">${ph.desc}</div></div>`:'';
 }
 
+// ── PROGRESSION ENGINE ───────────────────────────────────────────────────────
+// Looks at the most recent logged session for an exercise and proposes a
+// next-session target, tuned to that exercise's training goal:
+//  - hyp (hypertrophy, trained to failure): push reps to the top of the
+//    range first, only add weight once every set hits the top.
+//  - str/oly/power (weighted strength work): add weight once every set
+//    hits the prescribed rep target, otherwise repeat the same load.
+function parseRepRange(str) {
+  const m = str.match(/(\d+)\s*[–-]\s*(\d+)/);
+  if (m) return [parseInt(m[1]), parseInt(m[2])];
+  const m2 = str.match(/(\d+)/);
+  if (m2) return [parseInt(m2[1]), parseInt(m2[1])];
+  return null;
+}
+
+function loadIncrement(name) {
+  if (/DB|Dumbbell|Cable|Curl|Raise|Fly|Extension|Pushdown/i.test(name)) return 2;
+  if (/Squat|Deadlift|Row|Hip Thrust|Bench|Press/i.test(name)) return 2.5;
+  return 2.5;
+}
+
+function getLastLoggedExercise(name) {
+  for (let i = sessions.length - 1; i >= 0; i--) {
+    const ex = sessions[i].exs.find(e => e.name === name);
+    if (ex) return ex;
+  }
+  return null;
+}
+
+function computeNextTarget(ex) {
+  if (!ex.w) return null; // bodyweight / plyometric — no load progression
+  if (ex.badge === 'mob') return null;
+  const range = parseRepRange(ex.reps);
+  if (!range) return null; // complex reps (e.g. clean & jerk complex) — skip
+  const last = getLastLoggedExercise(ex.name);
+  if (!last) return null; // no history yet to base a target on
+
+  const weighted = last.sets.filter(s => s.w && s.r);
+  if (!weighted.length) return null;
+
+  const lastWeight = parseFloat(weighted[weighted.length - 1].w);
+  const minReps = Math.min(...weighted.map(s => parseInt(s.r)));
+  const [lo, hi] = range;
+  const incr = loadIncrement(ex.name);
+  const isHyp = ex.badge === 'hyp';
+
+  if (isHyp) {
+    // Trained to failure — reps are the honest signal, not RPE.
+    if (minReps >= hi) {
+      return `${(lastWeight + incr)}kg × ${lo}-${hi} — hit ${hi}+ reps to failure last time, load up`;
+    }
+    const pushTo = Math.min(minReps + 2, hi);
+    return `${lastWeight}kg × push to ${pushTo}+ reps — same weight, chase more reps to failure`;
+  } else {
+    if (minReps >= hi) {
+      return `${(lastWeight + incr)}kg × ${lo}${lo !== hi ? '-' + hi : ''} — hit target reps for all sets, load up`;
+    }
+    return `${lastWeight}kg × ${lo}${lo !== hi ? '-' + hi : ''} — repeat load, lock in reps first`;
+  }
+}
+
 // ── EXERCISES ─────────────────────────────────────────────────────────────────
 function renderExercises() {
   const plan = JSON.parse(JSON.stringify(BASE[cDay]));
@@ -586,17 +678,20 @@ function renderExercises() {
       const ei=gi++;
       const bdg={power:'b-power',hyp:'b-hyp',mob:'b-mob',str:'b-str',oly:'b-oly'};
       const blbl={power:'Power',hyp:'Hyp',mob:'Mobility',str:'Strength',oly:'Olympic'};
+      const hasRpe=!['hyp','mob'].includes(ex.badge);
+      const rowCls=hasRpe?'set-row':'set-row no-rpe';
       let rows='';
       for(let s=0;s<ex.sets;s++){
         const ids=`${cDay}_${cWeek}_${ei}_${s}`;
-        rows+=`<div class="set-row">
+        rows+=`<div class="${rowCls}">
           <div class="snum">${s+1}</div>
           ${ex.w?`<input class="sinput" type="number" step="0.5" placeholder="—" oninput="mv(this)" id="w_${ids}">`:`<div class="bw-label">BW</div>`}
           <input class="sinput" type="number" placeholder="—" oninput="mv(this)" id="r_${ids}">
-          <input class="sinput" type="number" min="1" max="10" step="0.5" placeholder="—" oninput="mv(this)" id="rpe_${ids}">
+          ${hasRpe?`<input class="sinput" type="number" min="1" max="10" step="0.5" placeholder="—" oninput="mv(this)" id="rpe_${ids}">`:''}
           <div class="chk" onclick="tc(this)" id="c_${ids}">–</div>
         </div>`;
       }
+      const nextTarget=computeNextTarget(ex);
       const blk=document.createElement('div');
       blk.className='ex-block';
       blk.innerHTML=`
@@ -608,10 +703,11 @@ function renderExercises() {
           <div class="ex-toggle">+</div>
         </div>
         <div class="ex-body open">
-          <div class="sets-head"><div></div><div>KG</div><div>REPS</div><div>RPE</div><div>✓</div></div>
+          <div class="${hasRpe?'sets-head':'sets-head no-rpe'}"><div></div><div>KG</div><div>REPS</div>${hasRpe?'<div>RPE</div>':''}<div>✓</div></div>
           ${rows}
           <div class="ex-target">⌀ ${ex.target}</div>
           ${ex.cue?`<div class="ex-cue">${ex.cue}</div>`:''}
+          ${nextTarget?`<div class="ex-next">🎯 Next session: ${nextTarget}</div>`:''}
         </div>`;
       cont.appendChild(blk);
     });
@@ -647,11 +743,30 @@ function saveSession() {
     if(sets.length) data.push({name:ex.name,sets});
   });
   if(!data.length){toast('Log at least one set first.');return;}
-  sessions.push({id:Date.now(),date:new Date().toISOString(),day:cDay,week:cWeek,dayName:BASE[cDay].name,exs:data,notes:document.getElementById('snotes').value});
+  const session={id:Date.now(),date:new Date().toISOString(),day:cDay,week:cWeek,dayName:BASE[cDay].name,exs:data,notes:document.getElementById('snotes').value};
+  sessions.push(session);
   localStorage.setItem('sloke_v3',JSON.stringify(sessions));
   toast('Session saved ✓');
   renderDashStats();
+  if(window.cloudSaveSession) window.cloudSaveSession(session).catch(e=>console.error('cloud save failed',e));
 }
+
+// ── CLOUD SYNC ────────────────────────────────────────────────────────────────
+function refreshAfterCloudSync(){
+  renderDashStats();
+  renderExercises();
+  const activePage=document.querySelector('.page.active');
+  if(activePage){
+    const id=activePage.id.replace('pg-','');
+    if(id==='history') renderHistory();
+    if(id==='progress') renderProgress();
+  }
+}
+window.onCloudSessionsLoaded=function(cloudSessions){
+  sessions=cloudSessions;
+  localStorage.setItem('sloke_v3',JSON.stringify(sessions));
+  refreshAfterCloudSync();
+};
 
 // ── STATS ─────────────────────────────────────────────────────────────────────
 function renderDashStats() {
@@ -833,6 +948,74 @@ init();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signOut
+} from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+import {
+  getFirestore, collection, addDoc, getDocs, enableIndexedDbPersistence
+} from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA6dRU9ENVot01ihzOkCzlF6IvVnyXp1Dw",
+  authDomain: "workout-tracker-a9f25.firebaseapp.com",
+  projectId: "workout-tracker-a9f25",
+  storageBucket: "workout-tracker-a9f25.firebasestorage.app",
+  messagingSenderId: "148292433981",
+  appId: "1:148292433981:web:7172a2eb01c55f4bc75254"
+};
+
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const db = getFirestore(fbApp);
+enableIndexedDbPersistence(db).catch(()=>{});
+
+const gate = document.getElementById('auth-gate');
+const emailEl = document.getElementById('auth-email');
+const passEl = document.getElementById('auth-pass');
+const errEl = document.getElementById('auth-err');
+const signoutWrap = document.getElementById('auth-signout-wrap');
+
+function showGate(msg){ errEl.textContent = msg || ''; gate.classList.add('show'); }
+function hideGate(){ errEl.textContent = ''; gate.classList.remove('show'); }
+
+document.getElementById('auth-signin').onclick = async () => {
+  try { await signInWithEmailAndPassword(auth, emailEl.value.trim(), passEl.value); }
+  catch(e){ showGate(e.message.replace('Firebase: ','')); }
+};
+document.getElementById('auth-signup').onclick = async () => {
+  try { await createUserWithEmailAndPassword(auth, emailEl.value.trim(), passEl.value); }
+  catch(e){ showGate(e.message.replace('Firebase: ','')); }
+};
+document.getElementById('auth-signout').onclick = async () => { await signOut(auth); };
+passEl.addEventListener('keydown', e => { if (e.key==='Enter') document.getElementById('auth-signin').click(); });
+
+async function loadCloudSessions(uid){
+  const snap = await getDocs(collection(db,'users',uid,'sessions'));
+  const list = snap.docs.map(d=>d.data());
+  list.sort((a,b)=> new Date(a.date) - new Date(b.date));
+  if (window.onCloudSessionsLoaded) window.onCloudSessionsLoaded(list);
+}
+
+window.cloudSaveSession = async (session) => {
+  if (!auth.currentUser) return;
+  await addDoc(collection(db,'users',auth.currentUser.uid,'sessions'), session);
+};
+
+onAuthStateChanged(auth, async (user) => {
+  if (user) {
+    hideGate();
+    signoutWrap.style.display='block';
+    try { await loadCloudSessions(user.uid); } catch(e){ console.error('cloud load failed', e); }
+  } else {
+    signoutWrap.style.display='none';
+    showGate();
+  }
+});
 </script>
 </body>
 </html>
